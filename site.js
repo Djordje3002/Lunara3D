@@ -38,6 +38,7 @@ function updatePrice(){
   $('#total').textContent=euro(base+($('#garage').checked?25000:0))
 }
 function selectFloor(n){
+  if(floor!==n)finishEntry?.()
   floor=n
   levels.forEach((b,i)=>{
     b.setAttribute('aria-pressed',i+3===n)
@@ -64,8 +65,10 @@ function setModel(active){
 }
 const roomNames=['Dnevni boravak','Spavaća soba']
 function go(index){
+  if(finishEntry&&index===scene)return
+  finishEntry?.()
   const prior=scene
-  const fromModel=model
+  const enter=prior===0&&index===1&&!motion.matches ? prepareEntry(model) : null
   if(model)setModel(false)
   scene=index
   app.dataset.scene=index
@@ -82,20 +85,185 @@ function go(index){
   all('.roomPick button').forEach((b,i)=>b.setAttribute('aria-pressed',room===i))
   $('#roomTitle').textContent=roomNames[room]
   $('.rooms').style.transitionDelay=index===3&&prior===1?'.26s':'0s'
-  if(prior===0&&index===1&&!motion.matches&&!fromModel)liftRoof()
+  enter?.()
   if(index===0)room=0
 }
-// Peel the selected floor's upper shell away while the camera moves inward.
-function liftRoof(){
-  const cap=new Image()
-  cap.src=day?'day.jpg':'tower.jpg'
-  cap.alt=''
-  const outline=edges[8-floor].map(([x,y])=>x/16.72+'% '+y/9.41+'%')
-  cap.style.clipPath='polygon(47% 0,93% 0,'+outline.reverse().join(',')+')'
-  $('.tower').append(cap)
-  const move=cap.animate([{transform:'translateY(0)'},{transform:'translateY(-46%)',opacity:0}],{duration:940,easing:'cubic-bezier(.36,.01,.2,1)',fill:'forwards'})
-  move.onfinish=()=>cap.remove()
+// Measure before changing scenes. The tower is cropped differently on phones,
+// so the selected storey must be located in viewport pixels, not screen %.
+let finishEntry
+function prepareEntry(fromModel){
+  const outside=$('.exterior'), inside=$('.apartment'), plan=$('.plan')
+  const tower=$('.tower'), box=tower.getBoundingClientRect()
+  const view=outside.getBoundingClientRect()
+  const startOpacity=getComputedStyle(outside).opacity
+  const width=app.clientWidth, height=app.clientHeight
+  const mobile=matchMedia('(max-aspect-ratio:6/5)').matches
+  const unit=Math.min(height*(mobile ? 0.052 : .060),width*(mobile ? 0.10 : .068))
+  const sourceX=fromModel?width*(mobile ? 0.5 : .687):box.left+box.width*.696
+  const sourceY=fromModel
+    ?height*(mobile ? 0.705 : .812)-unit*floor
+    :box.top+box.height*[.89,.79,.67,.54,.42,.27][floor-3]
+  const sourceWidth=fromModel?unit*7.3:box.width*.46
+  const mix=getComputedStyle($('.day')).opacity
+  for(const el of [inside,outside])el.style.transition='none'
+  outside.getAnimations().filter(a=>a.animationName==='intro').forEach(a=>a.cancel())
+
+  return function enter(){
+    const duration=2100, animations=[], layers=[]
+    const animate=(el,frames,options={})=>{
+      const a=el.animate(frames,{duration,fill:'both',...options})
+      animations.push(a)
+      return a
+    }
+    const ease='cubic-bezier(.42,0,.16,1)'
+    const fade=(el,start,end,reverse=false)=>animate(el,
+      [{opacity:reverse?1:0},{opacity:reverse?0:1}],
+      {delay:start*duration,duration:(end-start)*duration,easing:'ease-in-out'})
+    // Anchor the camera on the centre of the furnished footprint, excluding
+    // the strip of river on the left of the cutaway image.
+    const destination=plan.getBoundingClientRect()
+    const dx=destination.left+.585*destination.width-sourceX
+    const dy=destination.top+.46*destination.height-sourceY
+    const ratio=sourceWidth/(destination.width*.78)
+    const zoom=Math.max(1.05,Math.min(1.8,1/ratio))
+    const camera=(el,x,y,scale)=>{
+      el.style.transformOrigin=sourceX+'px '+sourceY+'px'
+      animate(el,[
+        {transform:'translate('+x+'px,'+y+'px) scale('+scale+')'},
+        {transform:'translate('+(dx+x*zoom)+'px,'+(dy+y*zoom)+'px) scale('+scale*zoom+')'}
+      ],{easing:ease})
+    }
+    const scale=view.width/width
+    const pan=el=>camera(el,view.left+sourceX*(scale-1),view.top+sourceY*(scale-1),scale)
+    // Keep the city behind the moving sections. The base and cap use
+    // complementary cuts through the exact balcony edge selected by the user.
+    if(!fromModel){
+      outside.style.filter='none'
+      pan(outside)
+      animate(outside,[{opacity:startOpacity},{opacity:1,offset:.16},{opacity:1,offset:.4},{opacity:0,offset:.6}])
+      fade(inside,.10,.32)
+      // Trace the parapet itself, leaving sky and rooftop trees in the
+      // outgoing skyline. The penthouse is set back from the other floors.
+      const ridge=[[792,268],[792,248],[799,241],[821,234],[1237,126],
+        [1286,120],[1350,120],[1386,124],[1414,131],[1434,139],[1501,180],[1539,212],[1548,225],[1548,244]]
+      const soffit=[[792,268],[807,260],[1247,152],[1292,147],[1347,148],
+        [1387,153],[1423,165],[1478,196],[1548,244]]
+      const left=[[781,338],[800,316],[823,309],[823,289],[797,277]]
+      const right=[[1545,252],[1545,349]]
+      const seam=floor===8?soffit:edges[8-floor]
+      function shell(upper){
+        const layer=document.createElement('div')
+        layer.style.cssText='position:absolute;inset:0;pointer-events:none'
+        layer.setAttribute('aria-hidden','true')
+        const crop=tower.cloneNode(false)
+        const shoulders=upper?floor<8:floor===8
+        const outline=upper
+          ?[...ridge,...(shoulders?right:[]),...seam.slice().reverse()]
+          :[...seam,...(shoulders?right:[]),[1548,941],[781,941]]
+        if(shoulders)outline.push(...left)
+        const cut=outline.map(([x,y])=>x/16.72+'% '+y/9.41+'%')
+        const skin=document.createElement('div')
+        skin.style.cssText='position:absolute;inset:0;clip-path:polygon('+cut.join(',')+')'
+        for(const src of tower.querySelectorAll('img')){
+          if(src.classList.contains('day')&&mix==='0')continue
+          const img=src.cloneNode(false)
+          img.style.transition='none'
+          if(img.classList.contains('day'))img.style.opacity=mix
+          skin.append(img)
+        }
+        crop.append(skin)
+        layer.append(crop)
+        inside.insertBefore(layer,upper?null:plan)
+        layers.push(layer)
+        pan(layer)
+        fade(layer,upper ? 0.31 : .42,upper ? 0.55 : .67,true)
+        animate(skin,[{transform:'translateY(0)'},{transform:upper?'translateY(-92%)':'translateY(30%)'}],
+          {delay:duration*(upper ? 0.22 : .24),duration:duration*.52,easing:'cubic-bezier(.47,0,.28,1)'})
+      }
+      shell(false)
+      shell(true)
+      fade($('#facade'),0,.13,true)
+      fade($('#entry'),0,.10,true)
+    }else{
+      // Keep the existing canvas in view as the apartment takes its place.
+      const stage=$('.modelStage')
+      stage.hidden=false
+      stage.inert=true
+      camera(stage,0,0,1)
+      fade(stage,.17,.53,true)
+      fade($('.hint'),0,.1,true)
+      animate(outside,[{opacity:1,transform:'scale(1.12)',filter:'blur(18px) brightness(.42)'},
+        {opacity:0,transform:'scale(1.12)',filter:'blur(18px) brightness(.42)'}],{delay:700,duration:600})
+      fade(inside,.16,.54)
+    }
+
+    // The cutaway travels on the same curve as the facade. A second mask
+    // lets the room outline emerge before the surrounding river comes into focus.
+    const photo=plan.querySelector('img')
+    const cutaway=photo.cloneNode(false)
+    cutaway.alt=''
+    cutaway.style.clipPath='polygon(24% 16%,26% 11%,31% 7%,85% 7%,89% 10%,91% 16%,97.5% 52%,97% 62%,94% 70%,89% 77%,83% 79%,36% 79%,27% 76%,22% 69%,19.5% 57%,20% 48%)'
+    photo.after(cutaway)
+    layers.push(cutaway)
+    animate(cutaway,[{opacity:0},{opacity:0,offset:.22},{opacity:1,offset:.37},
+      {opacity:1,offset:.78},{opacity:0,offset:.92},{opacity:0}])
+    const unlock=fade(photo,.46,.81)
+    plan.style.transformOrigin='58.5% 46%'
+    // Compose translation and tilt separately so the camera never stops
+    // at the handoff between facade and plan.
+    const flight=animate(plan,[
+      {transform:'translate(-50%,-50%) translate('+(-dx)+'px,'+(-dy)+'px) scale('+ratio+')'},
+      {transform:'translate(-50%,-50%) translate(0px,0px) scale(1)'}
+    ],{easing:ease})
+    for(const img of [photo,cutaway]){
+      const lift=fromModel?'0%':'-24%'
+      animate(img,[{transform:'translateY('+lift+') rotateX(76deg)'},{transform:'translateY(0%) rotateX(0deg)'}],
+        {delay:duration*.23,duration:duration*.75,easing:'cubic-bezier(.38,0,.16,1)'})
+    }
+    // Keep the old controls out of the tab order during their short exit.
+    const outgoing=fromModel?[]:[$('.intro'),$('.actions'),$('.switchModel'),$('.lightMode')]
+    for(const el of outgoing){el.hidden=false;el.inert=true}
+    if(!fromModel){
+      fade($('.intro'),0,.16,true)
+      fade($('.actions'),0,.12,true)
+    }
+    fade($('.details'),.50,.65)
+    for(const [i,el] of all('.details > *').entries()){
+      el.getAnimations().filter(a=>a.animationName==='rise').forEach(a=>a.cancel())
+      animate(el,[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'translateY(0)'}],
+        {delay:1120+75*i,duration:670,easing:'cubic-bezier(.2,.7,.2,1)'})
+    }
+    const spots=$('.spots')
+    spots.inert=true
+    for(const [i,el] of all('.spot').entries()){
+      animate(el,[{opacity:0,transform:'translate(-50%,-50%) scale(.65)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)'}],
+        {delay:1530+110*i,duration:440,easing:'cubic-bezier(.24,.8,.22,1)'})
+    }
+    unlock.onfinish=()=>{spots.inert=false}
+    // The final frame matches the resting CSS. Navigation can finish the
+    // shot early without leaving a transparent overlay or a running timer.
+    finishEntry=()=>{
+      flight.onfinish=unlock.onfinish=null
+      for(const el of outgoing){el.hidden=true;el.inert=false}
+      for(const a of animations)a.cancel()
+      for(const el of layers)el.remove()
+      if(fromModel){
+        const stage=$('.modelStage')
+        stage.hidden=true
+        stage.inert=false
+        stage.style.transformOrigin=''
+      }
+      spots.inert=false
+      outside.style.filter=''
+      plan.style.transformOrigin=outside.style.transformOrigin=''
+      inside.style.transition=outside.style.transition=''
+      finishEntry=null
+    }
+    flight.onfinish=finishEntry
+  }
 }
+motion.addEventListener('change',()=>finishEntry?.())
+window.addEventListener('resize',()=>finishEntry?.())
 all('nav button').forEach((b,i)=>b.onclick=()=>go(i))
 $('.logo').onclick=()=>go(0)
 $('.enter').onclick=$('#entry').onclick=$('.return').onclick=()=>go(1)

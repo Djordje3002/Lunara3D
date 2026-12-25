@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101e31">
+<title>Lunara Kej — stanovi na Savi</title>
+<meta name="description" content="Istražite Lunara Kej u Beogradu. Izaberite sprat, otvorite stan i pogledajte enterijer i cenu u interaktivnoj arhitektonskoj prezentaciji.">
+<link rel="icon" href="lunara.svg">
+<link rel="preload" as="image" href="tower.jpg">
+<link rel="stylesheet" href="site.css">
+<script defer src="model.js"></script>
+<script defer src="site.js"></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><defs>
+<symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18m-14 4h2m3 0h2"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="floorplan" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 14h7V3m0 18v-3m5-7h6M7 14v-4"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9.1 9.1 0 1 0 11 11Z"/></symbol>
+<symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 2.8 7v10l9.2 5 9.2-5V7zM3 7l9 5 9-5m-9 5v10"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+<symbol id="photo" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"/><path d="m2 17 6-6 5 5 3-3 5 5"/><circle cx="16" cy="9" r="1"/></symbol>
+</defs></svg>
+<div id="app" data-scene="0">
+<div class="panorama">
+<div class="exterior">
+<div class="tower">
+<img class="night" src="tower.jpg" alt="Lunara Kej u sumrak, iznad Save" fetchpriority="high">
+<img class="day" src="day.jpg" alt="">
+<svg id="facade" viewBox="0 0 1672 941" preserveAspectRatio="none" aria-label="Izbor sprata"></svg>
+<button class="beacon" id="entry" aria-label="Uđi u stan"><span class="tag">Sprat <b id="tagNumber">08</b></span><span class="light"></span></button>
+</div>
+</div>
+<div class="modelStage" hidden><canvas id="model" tabindex="0" aria-label="3D model zgrade. Prevucite ili koristite strelice levo i desno za rotaciju."></canvas><div class="hint">Prevuci za rotaciju</div></div>
+<div class="apartment"><div class="plan"><img src="plan.jpg" alt="Otvoren presek stana sa nameštajem"><div class="spots"></div></div></div>
+<div class="rooms"><img src="living.jpg" alt="Dnevni boravak"><img src="bedroom.jpg" alt="Spavaća soba"></div>
+</div>
+<header>
+<button class="logo" aria-label="Lunara Kej, početak"><img src="lunara.svg" alt=""><span>LUNARA<small>KEJ</small></span></button>
+<nav aria-label="Prikaz"><div class="indicator"></div><button>Zgrada</button><button>Stan</button><button>Cena</button></nav>
+<button class="primary visit"><svg><use href="#calendar"/></svg>Zakaži obilazak</button>
+</header>
+<main>
+<section class="intro">
+<div class="location"><svg><use href="#pin"/></svg>SAVSKI KEJ, BEOGRAD</div>
+<h1>Život iznad<br><em>reke.</em></h1>
+<p>Odaberite sprat i zakoračite u stan sa pogledom na Savu.</p>
+<button class="primary enter"><svg><use href="#floorplan"/></svg>Istraži stan</button>
+</section>
+<section class="details" hidden>
+<div class="location" id="unitLabel"></div><h2 id="unitTitle"></h2>
+<div class="facts"><span><b id="area"></b>Površina</span><span><b id="deck"></b>Terasa</span><span><b>4</b>Sobe</span></div>
+<button class="primary viewPrice">Pogledaj cenu</button>
+</section>
+<section class="tour" hidden>
+<div class="location">ENTERIJER</div><h2 id="roomTitle"></h2>
+<button class="glass return">Nazad na stan</button>
+</section>
+<section class="pricing panel" hidden>
+<div class="location" id="priceLabel"></div><h2 id="amount"></h2>
+<div id="breakdown"></div>
+<label class="option"><input type="checkbox" id="garage"> Garažno mesto <span>+ 25.000 €</span></label>
+<div class="total">Ukupno <strong id="total"></strong></div>
+<button class="primary visit"><svg><use href="#calendar"/></svg>Zakaži obilazak</button>
+<p class="fine">Konceptualni projekat. Sve cene su ilustrativne.</p>
+</section>
+</main>
+<footer>
+<div class="floors"><span><svg><use href="#layers"/></svg>Sprat</span><div class="levels glass" aria-label="Izaberi sprat"></div></div>
+<div class="actions">
+<button class="glass switchModel"><svg><use href="#cube"/></svg><span>3D model</span></button>
+<div class="lightMode glass"><button aria-label="Dan" title="Dan"><svg><use href="#sun"/></svg></button><button aria-label="Veče" title="Veče" aria-pressed="true"><svg><use href="#moon"/></svg></button></div>
+<div class="roomPick glass" hidden><button>Salon</button><button>Spavaća soba</button></div>
+</div>
+</footer>
+<div id="announcement" role="status" class="sr"></div>
+</div>
+<dialog aria-labelledby="dialogTitle">
+<button class="close" aria-label="Zatvori"><svg><use href="#plus"/></svg></button>
+<div class="location">LUNARA KEJ</div>
+<h2 id="dialogTitle">Zakaži obilazak</h2>
+<p id="chosen"></p>
+<form>
+<label>Ime i prezime<input required type="text" name="person" autocomplete="name" maxlength="60" pattern=".*\S.*"></label>
+<div class="schedule"><label>Datum<input type="date" name="when" required></label><label>Vreme<select name="hour"><option>10:00</option><option>12:00</option><option>14:00</option><option>16:00</option><option>18:00</option></select></label></div>
+<p class="fine">Demo obilazak. Termin se čuva samo u vašem kalendaru i ne šalje se prodajnom timu.</p>
+<button class="primary">Preuzmi termin (.ics)</button>
+</form>
+<div id="receipt" hidden><p></p><button class="primary">Završi</button></div>
+</dialog>
+</body></html>

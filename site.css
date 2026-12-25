@@ -12,6 +12,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;strok
 #app{position:relative;height:100vh;height:100dvh;isolation:isolate;overflow:hidden;--floorY:31%}
 .panorama,.exterior,.modelStage,.rooms,.apartment,.tower img,.rooms img,.plan img,#facade,#model,.panorama:after{position:absolute;inset:0;width:100%;height:100%}
 .panorama{isolation:isolate;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 72% 38%,#324b68,#0a1525 70%)}
+/* Keep focused room controls and scroll anchoring from moving the camera. */
+#app,.panorama{overflow:clip;overflow-anchor:none}
 .panorama:after{content:"";pointer-events:none;background:linear-gradient(180deg,#06112475,transparent 22%,transparent 71%,#040e1cde),linear-gradient(90deg,#07142b9e 0%,#07132664 33%,transparent 61%);transition:opacity .8s}
 .exterior,.apartment,.rooms{transition:opacity .86s,transform 1.55s var(--ease),filter .9s;will-change:transform,opacity;pointer-events:none}
 .exterior{transform-origin:69% var(--floorY);animation:intro 1.6s var(--ease)}

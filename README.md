@@ -1,10 +1,14 @@
-# Lunara3D
+<h1 align="center">Lunara Kej</h1>
 
-**[Open the interactive demo](https://djordje3002.github.io/Lunara3D/)** · Belgrade, Serbia · Serbian interface
+<p align="center">Pick a balcony on the Belgrade waterfront, pull its floor out of the tower and step inside the apartment.</p>
 
-Lunara Kej is a fictional waterfront residence. Explore the façade at two times of day, pull out a floor in a rotating model, and step inside a furnished apartment. The demo runs in the browser without a build step, backend or external dependencies.
+<p align="center"><a href="https://djordje3002.github.io/Lunara3D/"><strong>Explore in Serbian ↗</strong></a> &nbsp; · &nbsp; Canvas 2D · JavaScript · Belgrade, Serbia</p>
 
-![The river-facing balconies of Lunara Kej at dusk](tower.jpg)
+[![The river-facing balconies of Lunara Kej at dusk](tower.jpg)](https://djordje3002.github.io/Lunara3D/)
+
+## From façade to floor plan
+
+The interface is in Serbian. **Stan** opens the apartment, **Cena** compares prices and **Zakaži obilazak** creates a calendar event. Try the same layout on two floors to see how the view and price change.
 
 ## Try it
 
@@ -40,3 +44,5 @@ Open `index.html` directly, or serve the repository root with `python3 -m http.s
 Use Tab and Enter to operate the controls. Up and Down select a floor. Focus the model and use Left or Right to rotate it. Escape closes the dialog or returns to the previous view. The interface respects the operating system's reduced-motion setting.
 
 ![Living room at blue hour](living.jpg)
+
+[Explore in Serbian ↗](https://djordje3002.github.io/Lunara3D/) · [More interactive projects](https://github.com/Djordje3002#03--creative-development--3d)
